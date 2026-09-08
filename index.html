@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@300;400;600;700;800;900&family=Barlow:wght@300;400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@300;400;600;700;800;900&family=Barlow:wght@300;400;500&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -31,23 +31,28 @@
     }
 
     ::selection {
-      background: rgba(252, 209, 22, .3);
+      background: rgba(240, 186, 45, .3);
       color: #fff;
     }
 
     :root {
-      --gold: #FCD116;
-      --red: #CE1126;
-      --blue: #003893;
-      --dark: #07090f;
-      --dark-2: #0d1421;
-      --dark-3: #131c2b;
-      --text: #dde4ef;
-      --muted: #4f607a;
-      --border: rgba(255, 255, 255, 0.07);
-      --glass: rgba(10, 15, 25, 0.92);
-      --sidebar-w: 370px;
+      --gold: #F0BA2D;
+      --gold-soft: #f4cc63;
+      --red: #D0263A;
+      --blue: #0C4592;
+      --dark: #06070b;
+      --dark-2: #0b0e16;
+      --dark-3: #121826;
+      --text: #e4e9f2;
+      --muted: #5b6b85;
+      --border: rgba(255, 255, 255, 0.075);
+      --border-2: rgba(255, 255, 255, 0.14);
+      --glass: rgba(9, 12, 19, 0.86);
+      --glass-2: rgba(14, 18, 28, 0.7);
+      --sidebar-w: 380px;
       --r: 14px;
+      --serif: 'Fraunces', serif;
+      --shadow-lift: 0 10px 40px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .35);
     }
 
     html {
@@ -80,29 +85,49 @@
     }
 
     .leaflet-tooltip {
-      background: rgba(7, 9, 15, 0.97) !important;
-      border: 1px solid var(--border) !important;
+      background: rgba(8, 10, 16, 0.97) !important;
+      border: 1px solid var(--border-2) !important;
       border-radius: 10px !important;
       color: var(--text) !important;
       font-family: 'Barlow', sans-serif !important;
       font-size: 13px !important;
-      padding: 10px 14px !important;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, .6) !important;
-      backdrop-filter: blur(16px) !important;
+      padding: 11px 15px !important;
+      box-shadow: var(--shadow-lift) !important;
+      backdrop-filter: blur(18px) !important;
+    }
+
+    .leaflet-tooltip::before {
+      border-top-color: rgba(8, 10, 16, 0.97) !important;
     }
 
     .leaflet-tooltip b {
-      color: var(--gold);
-      font-family: 'Barlow Condensed';
-      font-size: 15px;
-      font-weight: 700;
+      color: #fff;
+      font-family: var(--serif);
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: .01em;
     }
 
     .leaflet-tooltip small {
       color: var(--muted);
-      display: block;
-      margin-top: 2px;
-      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: .09em;
+      font-family: 'Barlow', sans-serif;
+    }
+
+    .leaflet-tooltip small::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--tt-region, var(--gold));
+      flex-shrink: 0;
+      box-shadow: 0 0 6px var(--tt-region, var(--gold));
     }
 
     /* PARTICLES */
@@ -131,7 +156,7 @@
       margin-bottom: 28px;
       border-radius: 6px;
       overflow: hidden;
-      box-shadow: 0 0 40px rgba(252, 209, 22, .25);
+      box-shadow: 0 0 40px rgba(240, 186, 45, .25);
     }
 
     .ldr-stripe {
@@ -139,11 +164,12 @@
     }
 
     .ldr-title {
-      font-family: 'Barlow Condensed', sans-serif;
-      font-size: 44px;
-      font-weight: 900;
+      font-family: var(--serif);
+      font-size: 42px;
+      font-weight: 600;
+      font-style: italic;
       color: #fff;
-      letter-spacing: -1px;
+      letter-spacing: -.01em;
       margin-bottom: 4px;
     }
 
@@ -212,14 +238,15 @@
       height: 34px;
       border-radius: 8px;
       object-fit: cover;
-      border: 1.5px solid rgba(252, 209, 22, .4);
+      border: 1.5px solid rgba(240, 186, 45, .4);
       flex-shrink: 0;
     }
 
     .brand-name {
-      font-family: 'Barlow Condensed', sans-serif;
+      font-family: var(--serif);
       font-size: 17px;
-      font-weight: 800;
+      font-weight: 600;
+      font-style: italic;
       color: #fff;
       line-height: 1;
     }
@@ -318,21 +345,24 @@
       left: 18px;
       z-index: 1100;
       background: var(--glass);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-2);
       border-radius: var(--r);
-      padding: 16px 18px;
+      padding: 16px 19px;
       backdrop-filter: blur(24px);
-      min-width: 170px;
+      min-width: 178px;
+      box-shadow: var(--shadow-lift);
       animation: fadeUp .6s .9s ease both;
     }
 
     .leg-head {
-      font-size: 9px;
-      text-transform: uppercase;
-      letter-spacing: .15em;
-      color: var(--muted);
-      margin-bottom: 10px;
-      font-weight: 700;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, .55);
+      margin-bottom: 11px;
+      font-weight: 500;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--border);
     }
 
     .leg-row {
@@ -341,18 +371,19 @@
       gap: 9px;
       margin-bottom: 7px;
       font-size: 11px;
-      color: rgba(255, 255, 255, .65);
-      transition: color .2s;
+      color: rgba(255, 255, 255, .62);
+      transition: color .2s, transform .2s;
     }
 
     .leg-row:hover {
       color: #fff;
+      transform: translateX(2px);
     }
 
     .leg-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
       flex-shrink: 0;
     }
 
@@ -495,30 +526,34 @@
     .sb-eye {
       font-size: 9px;
       text-transform: uppercase;
-      letter-spacing: .18em;
-      color: var(--gold);
-      margin-bottom: 4px;
+      letter-spacing: .2em;
+      color: var(--gold-soft);
+      margin-bottom: 6px;
       font-family: 'Space Mono', monospace;
     }
 
     .sb-head {
-      font-family: 'Barlow Condensed', sans-serif;
-      font-size: 38px;
-      font-weight: 900;
-      line-height: .95;
+      font-family: var(--serif);
+      font-size: 34px;
+      font-weight: 500;
+      font-style: italic;
+      line-height: 1.02;
       color: #fff;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
+      letter-spacing: -.005em;
     }
 
     .sb-head span {
       color: var(--gold);
+      font-style: normal;
     }
 
     .sb-meta {
       font-size: 11px;
       color: var(--muted);
-      font-family: 'Space Mono', monospace;
-      margin-bottom: 18px;
+      font-family: 'Barlow', sans-serif;
+      letter-spacing: .02em;
+      margin-bottom: 20px;
     }
 
     /* Stats */
@@ -530,25 +565,42 @@
     }
 
     .stat-card {
-      background: rgba(255, 255, 255, .03);
+      position: relative;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .015));
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 11px 8px;
+      padding: 13px 8px 11px;
       text-align: center;
-      transition: all .25s;
+      transition: transform .25s ease, border-color .25s ease, background .25s ease;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22px;
+      height: 2px;
+      border-radius: 0 0 3px 3px;
+      background: var(--gold);
+      opacity: .55;
     }
 
     .stat-card:hover {
-      background: rgba(255, 255, 255, .06);
-      border-color: rgba(252, 209, 22, .2);
+      background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02));
+      border-color: rgba(240, 186, 45, .25);
+      transform: translateY(-2px);
     }
 
     .stat-num {
       font-family: 'Barlow Condensed', sans-serif;
-      font-size: 26px;
+      font-size: 27px;
       font-weight: 800;
       color: var(--gold);
       line-height: 1;
+      font-variant-numeric: tabular-nums;
     }
 
     .stat-lbl {
@@ -556,7 +608,7 @@
       text-transform: uppercase;
       letter-spacing: .1em;
       color: var(--muted);
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
     /* Tabs */
@@ -570,7 +622,7 @@
     }
 
     .city-tab {
-      padding: 5px 13px;
+      padding: 6px 14px;
       border-radius: 20px;
       font-size: 11px;
       font-weight: 500;
@@ -578,21 +630,23 @@
       background: transparent;
       color: var(--muted);
       cursor: pointer;
-      transition: all .2s;
+      transition: all .2s ease;
       font-family: 'Barlow', sans-serif;
       white-space: nowrap;
     }
 
     .city-tab:hover {
       color: var(--text);
-      border-color: rgba(255, 255, 255, .2);
+      border-color: var(--border-2);
+      background: rgba(255, 255, 255, .04);
     }
 
     .city-tab.active {
-      background: var(--gold);
-      color: #000;
+      background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+      color: #1a1305;
       border-color: var(--gold);
       font-weight: 700;
+      box-shadow: 0 3px 12px rgba(240, 186, 45, .25);
     }
 
     .sb-div {
@@ -663,7 +717,7 @@
 
     .vid-card:hover {
       background: rgba(255, 255, 255, .055);
-      border-color: rgba(252, 209, 22, .28);
+      border-color: rgba(240, 186, 45, .28);
       transform: translateY(-2px);
       box-shadow: 0 8px 28px rgba(0, 0, 0, .45);
     }
@@ -709,7 +763,7 @@
       width: 38px;
       height: 38px;
       border-radius: 50%;
-      background: rgba(252, 209, 22, .92);
+      background: rgba(240, 186, 45, .92);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -768,9 +822,9 @@
       font-weight: 700;
       padding: 2px 7px;
       border-radius: 4px;
-      background: rgba(252, 209, 22, .1);
+      background: rgba(240, 186, 45, .1);
       color: var(--gold);
-      border: 1px solid rgba(252, 209, 22, .18);
+      border: 1px solid rgba(240, 186, 45, .18);
       flex-shrink: 0;
     }
 
@@ -801,49 +855,52 @@
     }
 
     .v-dot {
-      width: 13px;
-      height: 13px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
       background: var(--gold);
-      border: 2.5px solid #fff;
-      box-shadow: 0 0 0 3px rgba(252, 209, 22, .28), 0 0 18px rgba(252, 209, 22, .55);
-      animation: pdot 2.5s infinite;
+      border: 2px solid #0b0e16;
+      box-shadow: 0 0 0 3px rgba(240, 186, 45, .22), 0 0 16px rgba(240, 186, 45, .5);
+      animation: pdot 2.6s infinite;
     }
 
     @keyframes pdot {
 
       0%,
       100% {
-        box-shadow: 0 0 0 3px rgba(252, 209, 22, .28), 0 0 18px rgba(252, 209, 22, .5);
+        box-shadow: 0 0 0 3px rgba(240, 186, 45, .22), 0 0 16px rgba(240, 186, 45, .45);
       }
 
       50% {
-        box-shadow: 0 0 0 6px rgba(252, 209, 22, .12), 0 0 28px rgba(252, 209, 22, .75);
+        box-shadow: 0 0 0 6px rgba(240, 186, 45, .1), 0 0 24px rgba(240, 186, 45, .7);
       }
     }
 
     .v-lbl {
-      background: rgba(7, 9, 15, .9);
-      border: 1px solid rgba(252, 209, 22, .38);
-      color: var(--gold);
-      font-family: 'Barlow Condensed', sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .07em;
-      padding: 1px 7px;
-      border-radius: 4px;
+      background: rgba(8, 10, 16, .92);
+      border: 1px solid rgba(240, 186, 45, .35);
+      color: var(--gold-soft);
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 500;
+      font-size: 12px;
+      letter-spacing: .01em;
+      padding: 2px 9px;
+      border-radius: 5px;
       white-space: nowrap;
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
     }
 
     .dept-lbl {
-      font-family: 'Barlow Condensed', sans-serif;
-      font-size: 9px;
-      font-weight: 600;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, .25);
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: .03em;
+      color: rgba(255, 255, 255, .32);
       white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
     }
 
     /* MODAL */
@@ -1447,9 +1504,9 @@
   <!-- LOADER -->
   <div id="loader" role="alert" aria-live="polite">
     <div class="ldr-flag" aria-hidden="true">
-      <div class="ldr-stripe" style="background:#FCD116;width:22px;"></div>
-      <div class="ldr-stripe" style="background:#003893;width:11px;"></div>
-      <div class="ldr-stripe" style="background:#CE1126;width:11px;"></div>
+      <div class="ldr-stripe" style="background:#F0BA2D;width:22px;"></div>
+      <div class="ldr-stripe" style="background:#0C4592;width:11px;"></div>
+      <div class="ldr-stripe" style="background:#D0263A;width:11px;"></div>
     </div>
     <div class="ldr-title">Carlogato</div>
     <div class="ldr-sub">Cargando mapa de Colombia</div>
@@ -1486,32 +1543,32 @@
   <div class="map-legend">
     <div class="leg-head">Leyenda</div>
     <div class="leg-row">
-      <div class="leg-dot" style="background:var(--gold);box-shadow:0 0 8px rgba(252,209,22,.5)"></div>
+      <div class="leg-dot" style="background:var(--gold);box-shadow:0 0 8px rgba(240,186,45,.5)"></div>
       <span>Visitado</span>
     </div>
     <div class="leg-row">
-      <div class="leg-dot" style="background:rgba(255,255,255,.12);border:1.5px dashed rgba(255,255,255,.25)"></div>
+      <div class="leg-dot" style="background:rgba(255,255,255,.1);border:1.5px dashed rgba(255,255,255,.25)"></div>
       <span>Por visitar</span>
     </div>
     <div class="leg-div"></div>
     <div class="leg-head">Regiones</div>
     <div class="leg-row">
-      <div class="leg-swatch" style="background:#4ade80"></div><span>Andina</span>
+      <div class="leg-swatch" style="background:#d8a34e"></div><span>Andina</span>
     </div>
     <div class="leg-row">
-      <div class="leg-swatch" style="background:#fbbf24"></div><span>Caribe</span>
+      <div class="leg-swatch" style="background:#3fb8c9"></div><span>Caribe</span>
     </div>
     <div class="leg-row">
-      <div class="leg-swatch" style="background:#60a5fa"></div><span>Pacífica</span>
+      <div class="leg-swatch" style="background:#4f7fd1"></div><span>Pacífica</span>
     </div>
     <div class="leg-row">
-      <div class="leg-swatch" style="background:#fde047"></div><span>Orinoquía</span>
+      <div class="leg-swatch" style="background:#a3b563"></div><span>Orinoquía</span>
     </div>
     <div class="leg-row">
-      <div class="leg-swatch" style="background:#c084fc"></div><span>Amazonía</span>
+      <div class="leg-swatch" style="background:#4a9d6e"></div><span>Amazonía</span>
     </div>
     <div class="leg-row">
-      <div class="leg-swatch" style="background:#f472b6"></div><span>Insular</span>
+      <div class="leg-swatch" style="background:#e08a7d"></div><span>Insular</span>
     </div>
   </div>
 
@@ -1671,8 +1728,8 @@
     };
 
     const regionColors = {
-      "Andina": "#4ade80", "Caribe": "#fbbf24", "Pacífica": "#60a5fa",
-      "Orinoquía": "#fde047", "Amazonía": "#c084fc", "Insular": "#f472b6"
+      "Andina": "#d8a34e", "Caribe": "#3fb8c9", "Pacífica": "#4f7fd1",
+      "Orinoquía": "#a3b563", "Amazonía": "#4a9d6e", "Insular": "#e08a7d"
     };
 
     // Mapeo NOMBRE_DPT (mayus) → ciudad visitada
@@ -1711,7 +1768,7 @@
         this.x = Math.random() * canvas.width; this.y = Math.random() * canvas.height;
         this.s = Math.random() * 1.4 + .2; this.vx = (Math.random() - .5) * .25; this.vy = (Math.random() - .5) * .25;
         this.a = Math.random() * .35 + .07; this.t = Math.random() * Math.PI * 2;
-        const cols = ["252,209,22", "206,17,38", "0,56,147", "255,255,255"];
+        const cols = ["240,186,45", "208,38,58", "12,69,146", "255,255,255"];
         this.c = cols[Math.floor(Math.random() * cols.length)];
       }
       update() { this.x += this.vx; this.y += this.vy; this.t += .025; if (this.x < 0 || this.x > canvas.width) this.vx *= -1; if (this.y < 0 || this.y > canvas.height) this.vy *= -1; }
@@ -1774,7 +1831,15 @@
     const setStatus = msg => document.getElementById("statusTxt").textContent = msg;
 
     // ─── THUMBNAIL FALLBACK ───────────────────────────────────────────────────
+    // Orden de calidades a probar. Empezamos en "hqdefault" porque casi siempre
+    // existe (a diferencia de "maxresdefault", que solo existe si el video se
+    // subió en HD). Si "maxresdefault" no existe, YouTube NO da error 404: sirve
+    // una imagen gris de 120x90 con el ícono de "sin miniatura", así que el
+    // <img> "carga" con éxito y onerror nunca se dispara. Por eso, además de
+    // onerror, revisamos el tamaño real de la imagen en onload.
     const THUMB_QUALITIES = ["maxresdefault", "hqdefault", "mqdefault", "sddefault", "default"];
+    const PLACEHOLDER_W = 120, PLACEHOLDER_H = 90;
+
     function thumbFallback(img, videoId) {
       const cur = (img.src.split("/").pop() || "").replace(".jpg", "") || "maxresdefault";
       const idx = THUMB_QUALITIES.indexOf(cur);
@@ -1784,6 +1849,15 @@
       } else {
         img.onerror = null;
         img.style.opacity = ".15";
+      }
+    }
+
+    // Se dispara en onload: si la imagen "cargó" pero es el placeholder gris
+    // de 120x90 (miniatura de esa calidad inexistente), forzamos el mismo
+    // fallback que usaríamos con un error real.
+    function thumbCheckPlaceholder(img, videoId) {
+      if (img.naturalWidth === PLACEHOLDER_W && img.naturalHeight === PLACEHOLDER_H) {
+        thumbFallback(img, videoId);
       }
     }
 
@@ -1991,7 +2065,8 @@
     <a class="vid-card" href="https://www.youtube.com/watch?v=${v.videoId}" target="_blank" role="link" aria-label="Ver video de ${city}: ${v.title || "Ver video"}" tabindex="0">
       <div class="vid-thumb-wrap">
         <img class="vid-thumb" src="${v.thumbnail || `https://img.youtube.com/vi/${v.videoId}/maxresdefault.jpg`}" alt=""
-          onerror="thumbFallback(this,'${v.videoId}')">
+          onerror="thumbFallback(this,'${v.videoId}')"
+          onload="thumbCheckPlaceholder(this,'${v.videoId}')">
         <div class="vid-overlay"><div class="play-btn" aria-hidden="true"><svg viewBox="0 0 16 16"><polygon points="3,1 14,8 3,15"/></svg></div></div>
       </div>
       <div class="vid-body">
@@ -2042,16 +2117,19 @@
 
     const labeledDepts = new Set();
 
+    const geoRenderer = L.canvas({ padding: 0.4 });
     const geoLayer = L.geoJSON(GEODATA, {
+      renderer: geoRenderer,
       style: feat => {
         const name = (feat.properties.NOMBRE_DPT || "").trim();
         const region = regionMap[name] || "Andina";
         const isVisited = !!deptToCity[name];
         return {
           fillColor: regionColors[region],
-          weight: isVisited ? 2 : 0.5,
-          color: isVisited ? "rgba(255,255,255,.75)" : "rgba(255,255,255,.12)",
-          fillOpacity: isVisited ? 0.82 : 0.14
+          weight: isVisited ? 1.6 : 0.6,
+          color: isVisited ? "rgba(255,255,255,.85)" : "rgba(255,255,255,.1)",
+          fillOpacity: isVisited ? 0.78 : 0.16,
+          className: isVisited ? "dept-visited" : "dept-unvisited"
         };
       },
       onEachFeature: (feat, layer) => {
@@ -2062,7 +2140,7 @@
         const isVisited = !!deptToCity[raw];
 
         layer.bindTooltip(
-          `<b>${disp}</b><small>${region}${isVisited ? " · ✓ Visitado" : ""}</small>`,
+          `<b>${disp}</b><small style="--tt-region:${regionColors[region]}">${region}${isVisited ? " · Visitado" : ""}</small>`,
           { direction: "top", sticky: true, ariaLabel: `${disp}, ${region}${isVisited ? ", visitado" : ""}` }
         );
         layer.on("keydown", e => { if (e.originalEvent.key === "Enter" || e.originalEvent.key === " ") layer.fire("click"); });
@@ -2095,6 +2173,21 @@
         }
       }
     }).addTo(map);
+
+    // San Andrés, Providencia y Santa Catalina: real land area is only a
+    // few px at this zoom, so it needs a permanent marker to stay visible.
+    L.marker([12.54, -81.71], {
+      icon: L.divIcon({
+        className: "",
+        html: `<div class="v-wrap"><div class="v-dot" style="background:${regionColors["Insular"]};box-shadow:0 0 0 3px rgba(224,138,125,.28),0 0 14px rgba(224,138,125,.6)"></div></div>`,
+        iconSize: [13, 13],
+        iconAnchor: [6, 6]
+      }),
+      interactive: true, keyboard: true, title: "San Andrés, Providencia y Santa Catalina"
+    }).addTo(map)
+      .on("mouseover", () => setStatus("San Andrés, Providencia y Santa Catalina · Insular"))
+      .on("mouseout", () => setStatus("Haz clic en un departamento o ciudad"))
+      .on("click", () => map.flyTo([12.54, -81.71], 9, { animate: true, duration: 1.2 }));
 
     // City markers
     cities.forEach(([lat, lng, cityName]) => {
