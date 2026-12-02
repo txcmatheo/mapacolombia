@@ -122,6 +122,33 @@
   </button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <!-- MODO RECORRIDO -->
+  <button type="button" class="tour-start" id="tourStart">
+    <span class="tour-start-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></span>
+    <span>Ver recorrido</span>
+  </button>
+  <section class="tour" id="tour" aria-label="Recorrido por las ciudades" hidden>
+    <div class="tour-progress" id="tourProgress"></div>
+    <div class="tour-body">
+      <button type="button" class="tour-thumb" id="tourThumb">
+        <img id="tourThumbImg" alt="">
+        <span class="tour-thumb-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></span>
+      </button>
+      <div class="tour-info" aria-live="polite">
+        <p class="tour-step" id="tourStep"></p>
+        <h2 class="tour-city" id="tourCity"></h2>
+        <p class="tour-meta" id="tourMeta"></p>
+        <p class="tour-video" id="tourThumbTitle"></p>
+      </div>
+    </div>
+    <div class="tour-ctrl">
+      <button type="button" id="tourPrev" aria-label="Parada anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9 12z"/></svg></button>
+      <button type="button" class="tour-toggle" id="tourToggle" aria-label="Pausar recorrido"></button>
+      <button type="button" id="tourNext" aria-label="Siguiente parada"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5v14l11-7z"/></svg></button>
+      <button type="button" class="tour-close" id="tourClose" aria-label="Salir del recorrido"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </section>
+
   <!-- PANEL DE VIAJES -->
   <section class="panel" id="panel" aria-label="Viajes y videos" tabindex="-1">
     <button type="button" class="panel-handle" id="panelHandle" aria-controls="panel" aria-expanded="false"

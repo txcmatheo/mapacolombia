@@ -1,0 +1,68 @@
+# Revisa cada día el canal de YouTube y agrega al mapa los videos de viaje nuevos.
+# También se puede lanzar a mano: pestaña "Actions" → "Actualizar videos" → "Run workflow".
+name: Actualizar videos
+
+on:
+  schedule:
+    - cron: "0 13 * * *"   # todos los días a las 8:00 a. m. hora de Colombia
+  workflow_dispatch:
+
+permissions:
+  contents: write   # guardar datos.js y tools/vistos.json
+  issues: write     # avisar de vlogs sin ciudad
+  pages: write      # pedir que GitHub Pages vuelva a publicar
+
+concurrency:
+  group: actualizar-videos
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Buscar videos nuevos
+        id: update
+        run: node tools/actualizar-videos.mjs
+
+      - name: Guardar cambios
+        run: |
+          if git diff --quiet -- datos.js tools/vistos.json; then
+            echo "Sin cambios que guardar."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos.js tools/vistos.json
+          if [ "${{ steps.update.outputs.agregados }}" != "0" ]; then
+            git commit -m "Videos nuevos en el mapa: ${{ steps.update.outputs.agregados }}"
+          else
+            git commit -m "Actualizar lista de videos revisados"
+          fi
+          git push
+
+      - name: Publicar en GitHub Pages
+        if: steps.update.outputs.agregados != '0'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
+
+      - name: Avisar de videos sin ciudad
+        if: steps.update.outputs.pendientes != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create videos-pendientes --color F0BA2D --description "Videos nuevos sin ciudad asignada" --force
+          num=$(gh issue list --label videos-pendientes --state open --json number --jq '.[0].number // empty')
+          if [ -z "$num" ]; then
+            gh issue create --title "🎬 Videos nuevos sin ciudad" --label videos-pendientes --body-file "$RUNNER_TEMP/pendientes.md"
+          else
+            gh issue comment "$num" --body-file "$RUNNER_TEMP/pendientes.md"
+          fi

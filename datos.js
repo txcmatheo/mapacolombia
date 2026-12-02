@@ -3,7 +3,12 @@
  *  DATOS DEL MAPA — este es el único archivo que hay que editar.
  * ─────────────────────────────────────────────────────────────────────────────
  *
- *  ➕ Agregar un video: añade una línea en VIDEOS con el ID de YouTube
+ *  🤖 Automático: cada día una GitHub Action revisa el canal de YouTube y
+ *     agrega sola los videos cuyo título nombra una ciudad (ver
+ *     tools/actualizar-videos.mjs). Si sale un vlog sin ciudad en el
+ *     título, abre un aviso (issue) en GitHub para que le pongas la ciudad.
+ *
+ *  ➕ Agregar un video a mano: añade una línea en VIDEOS con el ID de YouTube
  *     (lo que va después de "watch?v=") y la ciudad:
  *       { id: "XXXXXXXXXXX", ciudad: "Cali", fecha: "2026-01-31" },
  *     Si no pones título, la página lo busca sola en YouTube.
@@ -19,6 +24,7 @@ window.CANAL = {
   lema: "Viajes por Colombia",
   kick: "carlogato",
   youtube: "https://www.youtube.com/@Srcarlogato",
+  youtubeId: "UCKqxcBGZhLnb0BiwhXGSFOg",   // lo usa la actualización automática diaria
 };
 
 /* Ciudades visitadas. `depto` = clave del departamento (ver DEPARTAMENTOS). */

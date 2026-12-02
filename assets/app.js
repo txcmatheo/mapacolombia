@@ -55,14 +55,14 @@
   };
   const BASE = "#101626";
 
-  const VIDEOS = (window.VIDEOS || []).map(v => ({
-    ...v,
-    ciudades: [].concat(v.ciudad || []),
-    ts: v.fecha ? Date.parse(v.fecha + "T12:00:00") : 0,
-  }));
-  VIDEOS.forEach(v => v.ciudades.forEach(c => {
-    if (!CIUDADES[c]) console.warn(`[datos.js] La ciudad "${c}" del video ${v.id} no existe en CIUDADES.`);
-  }));
+  const VIDEOS = (window.VIDEOS || []).map(v => {
+    const ciudades = [].concat(v.ciudad || []).filter(c => {
+      if (CIUDADES[c]) return true;
+      if (c) console.warn(`[datos.js] La ciudad "${c}" del video ${v.id} no existe en CIUDADES.`);
+      return false;
+    });
+    return { ...v, ciudades, ts: v.fecha ? Date.parse(v.fecha + "T12:00:00") : 0 };
+  }).filter(v => v.ciudades.length);           // los videos sin ciudad no se muestran
   const byDate = (a, b) => b.ts - a.ts;
   const videosOf = city => VIDEOS.filter(v => v.ciudades.includes(city)).sort(byDate);
 
@@ -354,22 +354,25 @@
   map.on("zoomend moveend", declutter);
 
   // Encuadres teniendo en cuenta el panel lateral / la hoja inferior
+  const touring = () => document.body.classList.contains("is-touring");
+  const tourCardH = () => (document.getElementById("tour")?.offsetHeight || 150) + 24;
   const viewPadding = () => {
     if (isMobile()) {
-      const peek = parseFloat(getComputedStyle(panel).getPropertyValue("--peek")) || 190;
-      return { paddingTopLeft: [12, 70], paddingBottomRight: [12, peek + 10] };
+      const bottom = touring() ? tourCardH() : (parseFloat(getComputedStyle(panel).getPropertyValue("--peek")) || 190) + 10;
+      return { paddingTopLeft: [24, 80], paddingBottomRight: [24, bottom] };
     }
     const pw = panel.getBoundingClientRect().width;
-    const lw = innerWidth > 1100 ? 250 : 40;
-    return { paddingTopLeft: [lw, 24], paddingBottomRight: [pw + 24, 24] };
+    const lw = touring() ? 60 : innerWidth > 1100 ? 250 : 40;
+    return { paddingTopLeft: [lw, 60], paddingBottomRight: [pw + 60, touring() ? tourCardH() : 24] };
   };
   const visibleOffset = () => {
     if (isMobile()) {
+      if (touring()) return L.point(0, (tourCardH() - 70) / 2);
       const sheet = panel.classList.contains("is-open") ? panel.getBoundingClientRect().height
         : parseFloat(getComputedStyle(panel).getPropertyValue("--peek")) || 190;
       return L.point(0, (sheet - 40) / 2);
     }
-    return L.point(panel.getBoundingClientRect().width / 2, 0);
+    return L.point(panel.getBoundingClientRect().width / 2, touring() ? tourCardH() / 2 - 12 : 0);
   };
   const anim = d => reduceMotion ? { animate: false } : { animate: true, duration: d };
   function flyToPoint(latlng, zoom) {
@@ -564,7 +567,8 @@
     openPlayer(VIDEOS.find(v => v.id === a.dataset.id));
   });
 
-  function setFilter(f, { fly = true, updateHash = true } = {}) {
+  function setFilter(f, { fly = true, updateHash = true, fromTour = false } = {}) {
+    if (T.on && !fromTour) endTour(false);
     filter = f;
     if (query) { query = ""; searchInput.value = ""; }
     renderTabs();
@@ -595,6 +599,7 @@
   let searchT;
   function runSearch() {
     query = searchInput.value;
+    if (T.on && query.trim()) endTour(false);
     const terms = queryTerms();
     if (terms.length && filter.type !== "all") {
       filter = { type: "all" };
@@ -641,6 +646,7 @@
   }
   function surprise(e) {
     if (surpriseBusy || !VIDEOS.length) return;
+    if (T.on) endTour(false);
     surpriseBusy = true;
     const btn = e?.currentTarget;
     btn?.classList.remove("is-rolling"); void btn?.offsetWidth; btn?.classList.add("is-rolling");
@@ -659,6 +665,187 @@
   }
   $("#surprise").addEventListener("click", surprise);
   $("#surpriseFab").addEventListener("click", surprise);
+
+  // ─── MODO RECORRIDO ─────────────────────────────────────────────────────
+  // Viaja ciudad por ciudad en el orden de la ruta: el avión dibuja el tramo,
+  // el mapa aterriza en la ciudad y la tarjeta muestra su primer video.
+  const tourEl = $("#tour");
+  const tourStartBtn = $("#tourStart");
+  const STOP_MS = 7000;
+  const SEG = 24;                                   // puntos por tramo de la ruta (ver RUTA DE VIAJE)
+  const T = { on: false, i: 0, playing: true, timer: 0, seq: 0, line: null, plane: null, stopStart: 0, remaining: STOP_MS };
+  const ICON = {
+    play: `<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>`,
+    pause: `<svg viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>`,
+  };
+  const flyDone = (go, max = 2600) => new Promise(res => {
+    let ok = false;
+    const fin = () => { if (!ok) { ok = true; res(); } };
+    map.once("moveend", fin);
+    go();
+    setTimeout(fin, max);
+  });
+  function flyCentered(latlng, z, dur) {
+    const p = map.project(latlng, z).add(visibleOffset());
+    map.flyTo(map.unproject(p, z), z, reduceMotion ? { animate: false } : { animate: true, duration: dur });
+  }
+  const drawTraveled = idx => T.line?.setLatLngs(routePts.slice(0, idx + 1));
+
+  function placePlane(head, a, b) {
+    if (!T.plane) {
+      T.plane = L.marker(head, {
+        interactive: false, keyboard: false, zIndexOffset: 5000,
+        icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="tour-plane"><svg viewBox="-12 -12 24 24"><path d="M10 0 L-5 -1.8 L-5 1.8 Z M3 0 L-2 -8.5 L-4.5 -8.5 L-1.5 0 L-4.5 8.5 L-2 8.5 Z M-4 0 L-7.5 -4 L-9 -4 L-7 0 L-9 4 L-7.5 4 Z"/></svg></div>` }),
+      }).addTo(map);
+    }
+    T.plane.setLatLng(head);
+    const pa = map.latLngToContainerPoint(a), pb = map.latLngToContainerPoint(b);
+    T.plane.getElement()?.firstElementChild?.style.setProperty("--rot", Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI + "deg");
+  }
+  const hidePlane = () => { T.plane?.remove(); T.plane = null; };
+
+  function growRoute(a, b, seq) {
+    return new Promise(res => {
+      const t0 = performance.now(), dur = 1600;
+      const step = t => {
+        if (seq !== T.seq) return res();
+        const k = Math.min(1, (t - t0) / dur);
+        const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        const f = a + (b - a) * e, i0 = Math.floor(f), i1 = Math.min(routePts.length - 1, i0 + 1), fr = f - i0;
+        const p0 = routePts[i0], p1 = routePts[i1];
+        const head = [p0[0] + (p1[0] - p0[0]) * fr, p0[1] + (p1[1] - p0[1]) * fr];
+        T.line?.setLatLngs(routePts.slice(0, i0 + 1).concat([head]));
+        placePlane(head, p0, i1 === i0 ? routePts[Math.max(0, i0 - 1)] : p1);
+        k < 1 ? requestAnimationFrame(step) : res();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  function renderTourCard() {
+    const name = routeCities[T.i];
+    const vids = videosOf(name);
+    const first = vids[vids.length - 1];
+    $("#tourStep").textContent = `Parada ${T.i + 1} de ${routeCities.length}`;
+    $("#tourCity").textContent = name;
+    const since = first?.ts ? new Date(first.ts).toLocaleDateString("es-CO", { month: "long", year: "numeric" }) : "";
+    $("#tourMeta").textContent = [since && `Desde ${since}`, `${vids.length} video${vids.length === 1 ? "" : "s"}`, deptName(CIUDADES[name].depto)].filter(Boolean).join(" · ");
+    $("#tourThumbImg").src = thumb(first.id);
+    $("#tourThumbTitle").textContent = first.titulo || "Ver video";
+    $("#tourThumb").dataset.id = first.id;
+    $("#tourProgress").innerHTML = routeCities.map((c, j) =>
+      `<i class="${j < T.i ? "is-done" : j === T.i ? "is-now" : ""}" title="${esc(c)}"><b></b></i>`).join("");
+    $("#tourPrev").disabled = T.i === 0;
+    $("#tourNext").setAttribute("aria-label", T.i === routeCities.length - 1 ? "Terminar recorrido" : "Siguiente parada");
+    tourEl.classList.remove("is-swap"); void tourEl.offsetWidth; tourEl.classList.add("is-swap");
+  }
+  function updateToggle() {
+    const b = $("#tourToggle");
+    b.innerHTML = T.playing ? ICON.pause : ICON.play;
+    b.setAttribute("aria-label", T.playing ? "Pausar recorrido" : "Continuar recorrido");
+    tourEl.classList.toggle("is-paused", !T.playing);
+  }
+
+  async function goStop(i, { travel = true } = {}) {
+    if (!T.on) return;
+    const seq = ++T.seq;
+    clearTimeout(T.timer);
+    tourEl.classList.remove("is-run");
+    const prev = T.i;
+    T.i = Math.max(0, Math.min(routeCities.length - 1, i));
+    const name = routeCities[T.i], to = CIUDADES[name].coords;
+    setFilter({ type: "city", name }, { fly: false, fromTour: true });
+    renderTourCard();
+    if (!reduceMotion && travel && T.i === prev + 1) {
+      const from = CIUDADES[routeCities[prev]].coords;
+      await flyDone(() => map.flyToBounds(L.latLngBounds([from, to]), { ...viewPadding(), maxZoom: 7.5, animate: true, duration: 1.1 }));
+      if (seq !== T.seq) return;
+      await growRoute(prev * SEG, T.i * SEG, seq);
+      if (seq !== T.seq) return;
+    } else {
+      drawTraveled(T.i * SEG);
+    }
+    await flyDone(() => flyCentered(to, 8.25, 1.2));
+    if (seq !== T.seq) return;
+    hidePlane();
+    const pinEl = pins[name]?.m.getElement()?.querySelector(".pin");
+    pinEl?.classList.remove("is-land"); void pinEl?.offsetWidth; pinEl?.classList.add("is-land");
+    setTimeout(() => pinEl?.classList.remove("is-land"), 900);
+    tourEl.classList.add("is-run");
+    T.stopStart = performance.now();
+    T.remaining = STOP_MS;
+    if (T.playing) T.timer = setTimeout(advance, STOP_MS);
+  }
+  function advance() {
+    if (T.i < routeCities.length - 1) goStop(T.i + 1);
+    else endTour(true);
+  }
+  function togglePlay() {
+    T.playing = !T.playing;
+    const running = tourEl.classList.contains("is-run");
+    if (!T.playing) {
+      clearTimeout(T.timer);
+      if (running) T.remaining -= performance.now() - T.stopStart;
+    } else if (running) {
+      T.stopStart = performance.now();
+      T.timer = setTimeout(advance, Math.max(0, T.remaining));
+    }
+    updateToggle();
+  }
+
+  function startTour() {
+    if (T.on || routeCities.length < 2) return;
+    if (player.open) player.close();
+    if (searchInput.value) { searchInput.value = ""; query = ""; }
+    T.on = true; T.playing = true; T.i = 0;
+    closeSheet();
+    document.body.classList.add("is-touring");
+    tourEl.hidden = false;
+    T.line = L.polyline([], {
+      renderer: rRoute, interactive: false, className: "route-done",
+      color: "#F0BA2D", weight: 4.5, opacity: 1, lineCap: "round", lineJoin: "round",
+    }).addTo(map);
+    updateToggle();
+    showToast(`<span class="toast-dice" aria-hidden="true">✈️</span> ¡Despegamos! <b>${routeCities.length} paradas</b>`);
+    goStop(0, { travel: false });
+    $("#tourToggle").focus({ preventScroll: true });
+  }
+  function endTour(finished) {
+    if (!T.on) return;
+    const hadFocus = tourEl.contains(document.activeElement);
+    T.on = false;
+    T.seq++;
+    clearTimeout(T.timer);
+    document.body.classList.remove("is-touring");
+    tourEl.hidden = true;
+    tourEl.classList.remove("is-run");
+    T.line?.remove(); T.line = null;
+    hidePlane();
+    if (finished) {
+      showToast(`<span class="toast-dice" aria-hidden="true">🏁</span> ¡Recorrido completo! <b>${cityNames.length} ciudades</b> · ${visitedDepts.size} departamentos`);
+      setFilter({ type: "all" });
+    }
+    if (hadFocus) tourStartBtn.focus({ preventScroll: true });
+  }
+
+  tourStartBtn.addEventListener("click", startTour);
+  $("#tourToggle").addEventListener("click", togglePlay);
+  $("#tourPrev").addEventListener("click", () => goStop(T.i - 1, { travel: false }));
+  $("#tourNext").addEventListener("click", () => T.i < routeCities.length - 1 ? goStop(T.i + 1) : endTour(true));
+  $("#tourClose").addEventListener("click", () => endTour(false));
+  $("#tourThumb").addEventListener("click", () => {
+    if (T.playing) togglePlay();
+    openPlayer(VIDEOS.find(v => v.id === $("#tourThumb").dataset.id));
+  });
+  addEventListener("keydown", e => {
+    if (!T.on || player.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    const el = document.activeElement;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(el?.tagName) || el?.closest?.(".tabs")) return;
+    if (e.key === "Escape") { e.preventDefault(); endTour(false); }
+    else if (e.key === " " && !el?.closest?.("button, a")) { e.preventDefault(); togglePlay(); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); $("#tourNext").click(); }
+    else if (e.key === "ArrowLeft" && T.i > 0) { e.preventDefault(); goStop(T.i - 1, { travel: false }); }
+  });
 
   // Títulos que falten en datos.js se piden a YouTube
   async function fillMissingTitles() {
