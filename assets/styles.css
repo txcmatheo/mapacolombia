@@ -754,9 +754,6 @@ a { color: inherit; }
 .vid.is-featured .vid-play svg { width: 18px; height: 18px; }
 .vid-new { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 5px; background: var(--red); color: #fff; font: 700 10px var(--sans); text-transform: uppercase; letter-spacing: .08em; }
 
-.credits { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--muted); line-height: 1.5; }
-.credits a { color: var(--text-2); }
-
 .empty { text-align: center; padding: 48px 16px; color: var(--muted); font-size: 13px; }
 .empty b { display: block; font: italic 500 18px var(--serif); color: var(--text-2); margin-bottom: 6px; }
 

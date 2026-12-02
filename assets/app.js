@@ -517,7 +517,6 @@
         </span>
       </a>`;
     });
-    html += `<p class="credits">La ruta une las ciudades en el orden de su primer video. Mapa hecho con <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>.</p>`;
     list.innerHTML = html;
     list.scrollTop = 0;
   }
