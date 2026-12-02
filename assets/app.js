@@ -397,6 +397,30 @@
   function setStatus(msg) { statusTxt.textContent = msg || statusLock || DEFAULT_STATUS; }
 
   let filter = { type: "all" };
+  let query = "";
+
+  // Búsqueda sin tildes ni mayúsculas. `fold` conserva la longitud del texto
+  // para poder resaltar la coincidencia en el título original.
+  const fold = s => Array.from(String(s), ch => {
+    const f = ch.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    return f.length === ch.length ? f : ch;
+  }).join("");
+  const queryTerms = () => fold(query).split(/\s+/).filter(Boolean);
+  const matches = (v, terms) => {
+    const hay = fold(`${v.titulo || ""} ${v.ciudades.join(" ")} ${v.ciudades.map(c => deptName(CIUDADES[c]?.depto || "")).join(" ")}`);
+    return terms.every(t => hay.includes(t));
+  };
+  function highlight(text, terms) {
+    if (!terms.length) return esc(text);
+    const f = fold(text), marks = new Array(text.length).fill(false);
+    terms.forEach(t => { for (let i = f.indexOf(t); i >= 0; i = f.indexOf(t, i + 1)) marks.fill(true, i, i + t.length); });
+    let out = "", open = false;
+    for (let i = 0; i < text.length; i++) {
+      if (marks[i] !== open) { out += marks[i] ? "<mark>" : "</mark>"; open = marks[i]; }
+      out += esc(text[i]);
+    }
+    return out + (open ? "</mark>" : "");
+  }
 
   function currentCities() {
     if (filter.type === "city") return [filter.name];
@@ -404,9 +428,13 @@
     return [];
   }
   function filteredVideos() {
+    const terms = queryTerms();
+    if (terms.length) return VIDEOS.filter(v => matches(v, terms)).sort(byDate);
     const cs = currentCities();
     return (cs.length ? VIDEOS.filter(v => v.ciudades.some(c => cs.includes(c))) : VIDEOS.slice()).sort(byDate);
   }
+  const markPins = cities => Object.values(pins).forEach(p =>
+    p.m.getElement()?.querySelector(".pin")?.classList.toggle("is-active", cities.includes(p.name)));
   const filterHash = f => f.type === "city" ? slug(f.name) : f.type === "depto" ? "d-" + slug(deptName(f.key)) : "";
   function filterFromHash(h) {
     h = decodeURIComponent(h.replace(/^#/, ""));
@@ -483,23 +511,28 @@
     items[j].click();
   });
 
-  function renderList() {
+  function renderList({ keepScroll = false } = {}) {
     const vids = filteredVideos();
-    const cs = currentCities();
-    const title = filter.type === "city" ? filter.name : filter.type === "depto" ? deptName(filter.key) : "Todos los videos";
+    const terms = queryTerms();
+    const searching = terms.length > 0;
+    const cs = searching ? [] : currentCities();
+    const title = searching ? "Resultados" : filter.type === "city" ? filter.name : filter.type === "depto" ? deptName(filter.key) : "Todos los videos";
     const secs = vids.reduce((a, v) => a + (v.duracion || 0), 0);
     let html = `<div class="list-head">
-        <h2 class="list-title">${esc(title)}<small>${vids.length} video${vids.length === 1 ? "" : "s"}${secs ? " · " + fmtTotal(secs) : ""}</small></h2>
-        ${filter.type !== "all" ? `<button type="button" class="list-clear" data-clear>Ver todos ✕</button>` : ""}
+        <h2 class="list-title">${esc(title)}<small>${vids.length} video${vids.length === 1 ? "" : "s"}${searching ? ` para «${esc(query.trim())}»` : secs ? " · " + fmtTotal(secs) : ""}</small></h2>
+        ${searching ? `<button type="button" class="list-clear" data-clear-search>Borrar ✕</button>`
+        : filter.type !== "all" ? `<button type="button" class="list-clear" data-clear>Ver todos ✕</button>` : ""}
       </div>`;
     if (!vids.length) {
-      html += `<div class="empty"><b>Pronto</b>Todavía no hay videos aquí.</div>`;
+      html += searching
+        ? `<div class="empty"><b>Sin resultados</b>No hay videos con «${esc(query.trim())}».<br><button type="button" class="empty-btn" data-surprise>Mejor sorpréndeme 🎲</button></div>`
+        : `<div class="empty"><b>Pronto</b>Todavía no hay videos aquí.</div>`;
     }
     vids.forEach((v, i) => {
-      const featured = i === 0;
+      const featured = i === 0 && !searching;
       const isNew = v.ts && Date.now() - v.ts < 21 * 864e5;
       const showCities = v.ciudades.filter(c => !(cs.length === 1 && cs[0] === c));
-      if (i === 1) html += `<p class="list-section">Más videos</p>`;
+      if (i === 1 && !searching) html += `<p class="list-section">Más videos</p>`;
       html += `<a class="vid${featured ? " is-featured" : ""}" style="--i:${Math.min(i, 12)}" href="https://www.youtube.com/watch?v=${esc(v.id)}"
           target="_blank" rel="noopener" data-id="${esc(v.id)}">
         <span class="vid-thumb">
@@ -509,20 +542,22 @@
           <span class="vid-play" aria-hidden="true"><span><svg viewBox="0 0 16 16"><path d="M3 1.5v13L14 8z"/></svg></span></span>
         </span>
         <span class="vid-body">
-          <span class="vid-title">${esc(v.titulo || "Cargando título…")}</span>
+          <span class="vid-title">${highlight(v.titulo || "Cargando título…", terms)}</span>
           <span class="vid-meta">
-            ${showCities.map(c => `<span class="vid-city">${esc(c)}</span>`).join("")}
+            ${showCities.map(c => `<span class="vid-city">${highlight(c, terms)}</span>`).join("")}
             ${v.ts ? `<time datetime="${esc(v.fecha)}" title="${fmtDate(v.ts)}">${fmtRel(v.ts)}</time>` : ""}
           </span>
         </span>
       </a>`;
     });
     list.innerHTML = html;
-    list.scrollTop = 0;
+    if (!keepScroll) list.scrollTop = 0;
   }
 
   list.addEventListener("click", e => {
     if (e.target.closest("[data-clear]")) { setFilter({ type: "all" }); return; }
+    if (e.target.closest("[data-clear-search]")) { clearSearch(); searchInput.focus(); return; }
+    if (e.target.closest("[data-surprise]")) { surprise(); return; }
     const a = e.target.closest(".vid");
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
     e.preventDefault();
@@ -531,10 +566,11 @@
 
   function setFilter(f, { fly = true, updateHash = true } = {}) {
     filter = f;
+    if (query) { query = ""; searchInput.value = ""; }
     renderTabs();
     renderList();
     const cs = currentCities();
-    Object.values(pins).forEach(p => p.m.getElement()?.querySelector(".pin")?.classList.toggle("is-active", cs.includes(p.name)));
+    markPins(cs);
     highlightDepts(f.type === "depto" ? [f.key] : cs.map(c => CIUDADES[c].depto));
     statusLock = f.type === "all" ? null : `Mostrando ${f.type === "city" ? f.name : deptName(f.key)}`;
     setStatus();
@@ -554,6 +590,76 @@
 
   addEventListener("hashchange", () => setFilter(filterFromHash(location.hash), { updateHash: false }));
 
+  // ─── BUSCADOR ───────────────────────────────────────────────────────────
+  const searchInput = $("#search");
+  let searchT;
+  function runSearch() {
+    query = searchInput.value;
+    const terms = queryTerms();
+    if (terms.length && filter.type !== "all") {
+      filter = { type: "all" };
+      renderTabs();
+      highlightDepts([]);
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    renderList();
+    const vids = filteredVideos();
+    const cities = terms.length ? [...new Set(vids.flatMap(v => v.ciudades))] : currentCities();
+    markPins(cities);
+    statusLock = terms.length ? `${vids.length} resultado${vids.length === 1 ? "" : "s"} para «${query.trim()}»` : null;
+    setStatus();
+  }
+  function clearSearch() {
+    if (!searchInput.value && !query) return;
+    searchInput.value = "";
+    runSearch();
+  }
+  searchInput.addEventListener("input", () => { clearTimeout(searchT); searchT = setTimeout(runSearch, 120); });
+  searchInput.addEventListener("keydown", e => {
+    if (e.key === "Escape" && searchInput.value) { e.preventDefault(); e.stopPropagation(); clearSearch(); }
+    if (e.key === "Enter") { e.preventDefault(); list.querySelector(".vid")?.focus(); }
+  });
+  searchInput.addEventListener("focus", () => { if (isMobile()) openSheet(); });
+  addEventListener("keydown", e => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+    if (e.key === "/" && !typing && !player.open && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      if (isMobile()) openSheet();
+      searchInput.focus();
+      searchInput.select();
+    }
+  });
+
+  // ─── SORPRÉNDEME ────────────────────────────────────────────────────────
+  const toast = $("#toast");
+  let toastT, lastSurprise = null, surpriseBusy = false;
+  function showToast(html) {
+    toast.innerHTML = html;
+    toast.classList.remove("is-on"); void toast.offsetWidth; toast.classList.add("is-on");
+    clearTimeout(toastT);
+    toastT = setTimeout(() => toast.classList.remove("is-on"), 2200);
+  }
+  function surprise(e) {
+    if (surpriseBusy || !VIDEOS.length) return;
+    surpriseBusy = true;
+    const btn = e?.currentTarget;
+    btn?.classList.remove("is-rolling"); void btn?.offsetWidth; btn?.classList.add("is-rolling");
+    const pool = VIDEOS.length > 1 ? VIDEOS.filter(v => v.id !== lastSurprise) : VIDEOS;
+    const v = pool[Math.floor(Math.random() * pool.length)];
+    lastSurprise = v.id;
+    const city = v.ciudades.find(c => CIUDADES[c]) || null;
+    if (isMobile()) closeSheet();
+    showToast(`<span class="toast-dice" aria-hidden="true">🎲</span> ¡Nos vamos a <b>${esc(city || "Colombia")}</b>!`);
+    if (city) setFilter({ type: "city", name: city });
+    setTimeout(() => {
+      surpriseBusy = false;
+      openPlayer(v);
+      list.querySelector(`.vid[data-id="${CSS.escape(v.id)}"]`)?.scrollIntoView({ block: "nearest" });
+    }, reduceMotion ? 300 : 1500);
+  }
+  $("#surprise").addEventListener("click", surprise);
+  $("#surpriseFab").addEventListener("click", surprise);
+
   // Títulos que falten en datos.js se piden a YouTube
   async function fillMissingTitles() {
     const missing = VIDEOS.filter(v => !v.titulo);
@@ -572,7 +678,7 @@
   function measurePeek() {
     if (!isMobile()) return;
     const peek = Math.round(tabs.offsetTop + tabs.offsetHeight + 4);
-    panel.style.setProperty("--peek", peek + "px");
+    document.documentElement.style.setProperty("--peek", peek + "px");
   }
   function openSheet() {
     panel.classList.add("is-open");

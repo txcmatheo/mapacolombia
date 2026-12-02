@@ -11,6 +11,8 @@ Mapa animado con las ciudades que ha visitado Carlogato y los videos de cada una
 - Ruta de viaje animada (con un avión) que une las ciudades en el orden de su primer video.
 - Pines con la miniatura del último video de cada ciudad y el número de videos.
 - Lista de videos filtrable por ciudad o departamento, con reproductor dentro de la página.
+- Buscador de videos por título, ciudad o departamento (sin importar tildes; atajo: tecla `/`).
+- Botón **Sorpréndeme**: elige un video al azar, vuela a su ciudad y lo reproduce.
 - Estado de Kick en vivo: directo, espectadores, título del stream y seguidores.
 - Enlaces directos: `…/mapacolombia/#cali`, `#barranquilla`, `#d-valle-del-cauca`…
 - Diseño para móvil con hoja inferior deslizable.
