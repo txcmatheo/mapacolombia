@@ -50,6 +50,8 @@ window.DEPTOS_EXTRA = { "CUNDINAMARCA": "Bogotá" };
 window.VIDEOS = [
   // Bogotá
   { id: "DuiU8dv71zY", ciudad: "Bogotá", titulo: "PROBANDO LAS HAMBURGUESAS DE WESTCOL 🍔 ¿Valen la pena? | CarloGato", fecha: "2025-12-22", duracion: 619 },
+  { id: "yvVaG0fOHC0", ciudad: "Bogotá", titulo: "CUANTO VALE TU OUTFIT? para STREAM FIGHTER 4", fecha: "2025-10-30", duracion: 417 },
+  { id: "6aZqbI1X81Q", ciudad: "Bogotá", titulo: "Costeño Prueba la CHANGUA por Primera Vez… y le Puse 2/10 ⭐", fecha: "2026-12-10", duracion: 487 },
 
   // Medellín
   { id: "GY9k2Eei9lc", ciudad: "Medellín", titulo: "VISITANDO LA COMUNA 13 DE MEDELLIN COLOMBIA | Srcarlogato", fecha: "2024-10-26", duracion: 1199 },
