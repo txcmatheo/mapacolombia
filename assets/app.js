@@ -42,7 +42,7 @@
   const thumb = (id, q = "mqdefault") => `https://i.ytimg.com/vi/${id}/${q}.jpg`;
 
   const prog = $("#prog");
-  const setProgress = p => { prog.style.width = p + "%"; };
+  const setProgress = p => { prog.style.transform = `scaleX(${p / 100})`; };
   setProgress(35);
 
   // ─── DATOS ──────────────────────────────────────────────────────────────
@@ -234,7 +234,6 @@
     }
   });
   if (routePts.length > 1) {
-    L.polyline(routePts, { renderer: rRoute, interactive: false, className: "route-glow", color: "#F0BA2D", weight: 10, opacity: .2, lineCap: "round", lineJoin: "round" }).addTo(map);
     const route = L.polyline(routePts, { renderer: rRoute, interactive: false, className: "route-line", color: "#ffffff", weight: 3.6, opacity: 1, dashArray: "0.1 10", lineCap: "round", lineJoin: "round" }).addTo(map);
     const path = route.getElement();
     if (path && !reduceMotion) {
@@ -243,7 +242,6 @@
       const plane = document.createElementNS(NS, "g");
       plane.setAttribute("class", "route-plane");
       plane.innerHTML = `<g class="route-plane-body">
-          <circle r="11" fill="#F0BA2D" opacity=".22"/>
           <path d="M10 0 L-5 -1.8 L-5 1.8 Z" fill="#fff"/>
           <path d="M3 0 L-2 -8.5 L-4.5 -8.5 L-1.5 0 L-4.5 8.5 L-2 8.5 Z" fill="#fff"/>
           <path d="M-4 0 L-7.5 -4 L-9 -4 L-7 0 L-9 4 L-7.5 4 Z" fill="#fff"/>
@@ -458,7 +456,7 @@
     ].filter(Boolean).join(" · ");
     const nums = [["#sCities", cityNames.length], ["#sVideos", VIDEOS.length], ["#sDeptos", visitedDepts.size], ["#legDeptos", visitedDepts.size]];
     nums.forEach(([sel, n]) => countUp($(sel), n));
-    $("#legBar").style.width = (visitedDepts.size / 32 * 100).toFixed(1) + "%";
+    $("#legBar").style.transform = `scaleX(${(visitedDepts.size / 32).toFixed(3)})`;
 
     const regions = {};
     Object.keys(DEPTOS).forEach(k => {
@@ -523,12 +521,12 @@
     const secs = vids.reduce((a, v) => a + (v.duracion || 0), 0);
     let html = `<div class="list-head">
         <h2 class="list-title">${esc(title)}<small>${vids.length} video${vids.length === 1 ? "" : "s"}${searching ? ` para «${esc(query.trim())}»` : secs ? " · " + fmtTotal(secs) : ""}</small></h2>
-        ${searching ? `<button type="button" class="list-clear" data-clear-search>Borrar ✕</button>`
-        : filter.type !== "all" ? `<button type="button" class="list-clear" data-clear>Ver todos ✕</button>` : ""}
+        ${searching ? `<button type="button" class="list-clear" data-clear-search>Borrar</button>`
+        : filter.type !== "all" ? `<button type="button" class="list-clear" data-clear>Ver todos</button>` : ""}
       </div>`;
     if (!vids.length) {
       html += searching
-        ? `<div class="empty"><b>Sin resultados</b>No hay videos con «${esc(query.trim())}».<br><button type="button" class="empty-btn" data-surprise>Mejor sorpréndeme 🎲</button></div>`
+        ? `<div class="empty"><b>Sin resultados</b>No hay videos con «${esc(query.trim())}».<br><button type="button" class="empty-btn" data-surprise>Ver un video al azar</button></div>`
         : `<div class="empty"><b>Pronto</b>Todavía no hay videos aquí.</div>`;
     }
     vids.forEach((v, i) => {
@@ -655,7 +653,7 @@
     lastSurprise = v.id;
     const city = v.ciudades.find(c => CIUDADES[c]) || null;
     if (isMobile()) closeSheet();
-    showToast(`<span class="toast-dice" aria-hidden="true">🎲</span> ¡Nos vamos a <b>${esc(city || "Colombia")}</b>!`);
+    showToast(`Rumbo a <b>${esc(city || "Colombia")}</b>`);
     if (city) setFilter({ type: "city", name: city });
     setTimeout(() => {
       surpriseBusy = false;
@@ -806,7 +804,7 @@
       color: "#F0BA2D", weight: 4.5, opacity: 1, lineCap: "round", lineJoin: "round",
     }).addTo(map);
     updateToggle();
-    showToast(`<span class="toast-dice" aria-hidden="true">✈️</span> ¡Despegamos! <b>${routeCities.length} paradas</b>`);
+    showToast(`Recorrido de <b>${routeCities.length} paradas</b>`);
     goStop(0, { travel: false });
     $("#tourToggle").focus({ preventScroll: true });
   }
@@ -822,7 +820,7 @@
     T.line?.remove(); T.line = null;
     hidePlane();
     if (finished) {
-      showToast(`<span class="toast-dice" aria-hidden="true">🏁</span> ¡Recorrido completo! <b>${cityNames.length} ciudades</b> · ${visitedDepts.size} departamentos`);
+      showToast(`Recorrido completo · <b>${cityNames.length} ciudades</b> · ${visitedDepts.size} departamentos`);
       setFilter({ type: "all" });
     }
     if (hadFocus) tourStartBtn.focus({ preventScroll: true });
@@ -964,7 +962,7 @@
       kick.pill.hidden = !live;
       kick.state.classList.toggle("is-live", live);
       const viewers = d.livestream?.viewer_count;
-      kick.state.lastElementChild.textContent = live ? `En vivo${viewers ? ` · ${fmtCompact(viewers)} viendo` : ""}` : "Offline";
+      kick.state.lastElementChild.textContent = live ? `En vivo${viewers ? ` · ${fmtCompact(viewers)} viendo` : ""}` : "Fuera de línea";
       const cat = d.livestream?.categories?.[0]?.name;
       kick.title.textContent = live ? [d.livestream.session_title, cat].filter(Boolean).join(" — ") : "";
       kick.title.hidden = !live;
